@@ -165,11 +165,26 @@
       box-shadow: 0 3px 0 #4a0e36;
       text-align: center;
     }
+
+    .credit {
+    margin-top: 8px;
+    font-family: "Fredoka", "Nunito", sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #4a0e36;
+    background: #ffc2e2;
+    display: inline-block;
+    padding: 3px 14px;
+    border-radius: 999px;
+    border: 2.5px solid #4a0e36;
+    box-shadow: 0 3px 0 #4a0e36;
+    }
   </style>
 </head>
 <body>
   <header class="title-banner">
     <h1 class="app-title">Wand Writer</h1>
+    <!-- <div class="credit">by Khatisani Mongwe</div> -->
   </header>
 
   <div class="toolbar">
@@ -365,6 +380,32 @@
       requestAnimationFrame(renderLoop);
     }
 
+    function drawWatermark(ctx, w, h) {
+    const x = w - 24;
+    const line2Y = h - 18;
+    const line1Y = line2Y - 28;
+
+    ctx.save();
+    ctx.textAlign = "right";
+    ctx.textBaseline = "bottom";
+    ctx.lineJoin = "round";
+    ctx.font = "700 25px 'Fredoka', 'Nunito', sans-serif";
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = "#4a0e36";
+    ctx.strokeText("Wand Writer", x, line1Y);
+    ctx.fillStyle = "#ff47a3";
+    ctx.fillText("Wand Writer", x, line1Y);
+
+    ctx.font = "700 20px 'Fredoka', 'Nunito', sans-serif";
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = "#4a0e36";
+    ctx.strokeText("by Khatisani Mongwe", x, line2Y);
+    ctx.fillStyle = "#ffd6f0";
+    ctx.fillText("by Khatisani Mongwe", x, line2Y);
+
+    ctx.restore();
+    }
+
     function renderLoop() {
       if (!running) return;
 
@@ -429,6 +470,7 @@
 
       viewCtx.drawImage(strokeCanvas, 0, 0);
       updateAndDrawGlitter(viewCtx);
+      drawWatermark(viewCtx, w, h);
 
       if (smoothPt) {
         viewCtx.save();

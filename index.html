@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wand Writer — Browser Air Drawing</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1218;
+      color: #f3f5f8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      gap: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #1a202c;
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+    button {
+      background: #2d3748;
+      color: #fff;
+      border: 1px solid #4a5568;
+      border-radius: 7px;
+      padding: 7px 12px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button:hover { background: #3c4a60; }
+    .status { font-size: 14px; color: #a0aec0; margin-left: 6px; }
+    .stage {
+      position: relative;
+      width: 960px;
+      max-width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #2d3748;
+    }
+    video { display: none; }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .hint { font-size: 13px; color: #cbd5e0; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button id="startBtn">Start Camera</button>
+    <button id="clearBtn">Clear</button>
+    <button id="saveBtn">Save PNG</button>
+    <span class="status" id="status">Extend index finger to draw; fold others to pause.</span>
+  </div>
+
+  <div class="stage">
+    <video id="webcam" autoplay playsinline></video>
+    <canvas id="viewCanvas" width="1280" height="720"></canvas>
+  </div>
+
+  <p class="hint">
+    Tip: Raise only your <strong>index finger</strong> to draw a glowing trail. Fold your middle, ring, and pinky fingers to move without drawing.
+  </p>
+
+  <script type="module">
+    import {
+      FilesetResolver,
+      HandLandmarker
+    } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/vision_bundle.mjs";
+
+    const video = document.getElementById("webcam");
+    const viewCanvas = document.getElementById("viewCanvas");
+    const viewCtx = viewCanvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const startBtn = document.getElementById("startBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const saveBtn = document.getElementById("saveBtn");
+
+    // Separate offscreen canvas stores persistent strokes
+    const strokeCanvas = document.createElement("canvas");
+    strokeCanvas.width = viewCanvas.width;
+    strokeCanvas.height = viewCanvas.height;
+    const strokeCtx = strokeCanvas.getContext("2d");
+
+    let handLandmarker = null;
+    let running = false;
+    let lastVideoTime = -1;
+    let prevPt = null;
+    let smoothPt = null;
+    const ALPHA = 0.4;
+
+    function isIndexOnlyUp(lm) {
+      // lm[8] index tip, lm[6] index PIP; lm[12]/[10] middle, lm[16]/[14] ring, lm[20]/[18] pinky
+      const indexUp = lm[8].y < lm[6].y;
+      const middleDown = lm[12].y > lm[10].y;
+      const ringDown = lm[16].y > lm[14].y;
+      const pinkyDown = lm[20].y > lm[18].y;
+      return indexUp && middleDown && ringDown && pinkyDown;
+    }
+
+    async function initLandmarker() {
+      statusEl.textContent = "Loading MediaPipe HandLandmarker...";
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
+      );
+      handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath:
+            "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+          delegate: "GPU"
+        },
+        runningMode: "VIDEO",
+        numHands: 1
+      });
+      statusEl.textContent = "Model ready. Click Start Camera.";
+    }
+
+    async function startCamera() {
+      if (!handLandmarker) {
+        await initLandmarker();
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: 1280, height: 720, facingMode: "user" },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      running = true;
+      startBtn.textContent = "Camera Running";
+      requestAnimationFrame(renderLoop);
+    }
+
+    function renderLoop() {
+      if (!running) return;
+
+      const w = viewCanvas.width;
+      const h = viewCanvas.height;
+
+      // Draw mirrored camera frame
+      viewCtx.save();
+      viewCtx.translate(w, 0);
+      viewCtx.scale(-1, 1);
+      viewCtx.drawImage(video, 0, 0, w, h);
+      viewCtx.restore();
+
+      let drawing = false;
+      if (video.currentTime !== lastVideoTime && handLandmarker) {
+        lastVideoTime = video.currentTime;
+        const results = handLandmarker.detectForVideo(video, performance.now());
+
+        if (results.landmarks && results.landmarks.length > 0) {
+          const lm = results.landmarks[0];
+          if (isIndexOnlyUp(lm)) {
+            drawing = true;
+            // Mirror x coordinate to match flipped video
+            const rawX = (1 - lm[8].x) * w;
+            const rawY = lm[8].y * h;
+
+            if (!smoothPt) {
+              smoothPt = { x: rawX, y: rawY };
+            } else {
+              smoothPt = {
+                x: ALPHA * rawX + (1 - ALPHA) * smoothPt.x,
+                y: ALPHA * rawY + (1 - ALPHA) * smoothPt.y
+              };
+            }
+
+            if (prevPt) {
+              strokeCtx.save();
+              strokeCtx.lineCap = "round";
+              strokeCtx.lineJoin = "round";
+              strokeCtx.lineWidth = 7;
+              strokeCtx.strokeStyle = "#fff394";
+              strokeCtx.shadowColor = "#5ce1e6";
+              strokeCtx.shadowBlur = 22;
+              strokeCtx.beginPath();
+              strokeCtx.moveTo(prevPt.x, prevPt.y);
+              strokeCtx.lineTo(smoothPt.x, smoothPt.y);
+              strokeCtx.stroke();
+              strokeCtx.restore();
+            }
+            prevPt = { x: smoothPt.x, y: smoothPt.y };
+
+            // Tip indicator ring
+            viewCtx.save();
+            viewCtx.beginPath();
+            viewCtx.arc(smoothPt.x, smoothPt.y, 10, 0, Math.PI * 2);
+            viewCtx.strokeStyle = "#ffffff";
+            viewCtx.lineWidth = 2.5;
+            viewCtx.stroke();
+            viewCtx.restore();
+          } else {
+            prevPt = null;
+            smoothPt = null;
+          }
+        } else {
+          prevPt = null;
+          smoothPt = null;
+        }
+      }
+
+      // Composite persistent glowing strokes onto live video
+      viewCtx.drawImage(strokeCanvas, 0, 0);
+
+      statusEl.textContent = drawing
+        ? "DRAWING (Index finger raised)"
+        : "PAUSED (Raise only index finger to draw)";
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    startBtn.addEventListener("click", () => {
+      startCamera().catch((err) => {
+        statusEl.textContent = `Error: ${err.message}`;
+      });
+    });
+
+    clearBtn.addEventListener("click", () => {
+      strokeCtx.clearRect(0, 0, strokeCanvas.width, strokeCanvas.height);
+      prevPt = null;
+    });
+
+    saveBtn.addEventListener("click", () => {
+      const link = document.createElement("a");
+      link.download = "wand-writer.png";
+      link.href = viewCanvas.toDataURL("image/png");
+      link.click();
+    });
+
+    initLandmarker().catch((err) => {
+      statusEl.textContent = `Model load error: ${err.message}`;
+    });
+  </script>
+</body>
+</html>

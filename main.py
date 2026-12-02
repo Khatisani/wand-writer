@@ -7,7 +7,12 @@ CAM_INDEX = 0
 SMOOTHING_ALPHA = 0.35
 STROKE_COLOR_BGR = (255, 225, 90)
 STROKE_THICKNESS = 6
-MIN_CONTOUR_AREA = 3500  
+MIN_AREA = 800
+MAX_STEP_PX = 140
+
+
+LOWER_HSV = np.array([35, 90, 90], dtype=np.uint8)
+UPPER_HSV = np.array([85, 255, 255], dtype=np.uint8)
 
 
 def main():
@@ -15,12 +20,9 @@ def main():
     if not cap.isOpened():
         raise RuntimeError(f"Could not open webcam at index {CAM_INDEX}.")
 
-    bg_subtractor = cv2.createBackgroundSubtractorMOG2(
-        history=300,
-        varThreshold=36,
-        detectShadows=False,
-    )
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    lower_hsv = LOWER_HSV.copy()
+    upper_hsv = UPPER_HSV.copy()
 
     canvas = None
     prev_point = None
@@ -28,7 +30,6 @@ def main():
     smooth_y = None
     show_mask = False
     save_counter = 1
-    warmup_frames = 30
 
     try:
         while True:
@@ -37,68 +38,64 @@ def main():
                 print("Failed to read frame from webcam.")
                 break
 
-            # Mirror horizontally so left/right movement feels natural
             frame = cv2.flip(frame, 1)
             h, w, _ = frame.shape
 
             if canvas is None:
                 canvas = np.zeros_like(frame)
 
-            blurred = cv2.GaussianBlur(frame, (11, 11), 0)
-            fg_mask = bg_subtractor.apply(blurred)
-            fg_mask = cv2.morphologyEx(fg_mask, cv2.MORPH_OPEN, kernel, iterations=1)
-            fg_mask = cv2.dilate(fg_mask, kernel, iterations=2)
+            hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
+            mask = cv2.inRange(hsv, lower_hsv, upper_hsv)
+            mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel, iterations=1)
+            mask = cv2.dilate(mask, kernel, iterations=2)
+
+            contours, _ = cv2.findContours(
+                mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
+            )
+            valid = [c for c in contours if cv2.contourArea(c) > MIN_AREA]
 
             drawing = False
-            if warmup_frames > 0:
-                warmup_frames -= 1
+            if valid:
+                largest = max(valid, key=cv2.contourArea)
+                topmost = tuple(largest[largest[:, :, 1].argmin()][0])
+                raw_x, raw_y = float(topmost[0]), float(topmost[1])
+
+                if smooth_x is None or smooth_y is None:
+                    smooth_x, smooth_y = raw_x, raw_y
+                else:
+                    smooth_x = SMOOTHING_ALPHA * raw_x + (1.0 - SMOOTHING_ALPHA) * smooth_x
+                    smooth_y = SMOOTHING_ALPHA * raw_y + (1.0 - SMOOTHING_ALPHA) * smooth_y
+
+                curr_point = (int(smooth_x), int(smooth_y))
+
+                if prev_point is not None:
+                    dist = np.hypot(curr_point[0] - prev_point[0], curr_point[1] - prev_point[1])
+                    if dist <= MAX_STEP_PX:
+                        cv2.line(canvas, prev_point, curr_point, STROKE_COLOR_BGR, STROKE_THICKNESS)
+                        drawing = True
+                    else:
+                        prev_point = None
+                if prev_point is None:
+                    prev_point = curr_point
+
+                cv2.circle(frame, curr_point, 8, (255, 255, 255), 2)
+            else:
                 prev_point = None
                 smooth_x = None
                 smooth_y = None
-            else:
-                contours, _ = cv2.findContours(
-                    fg_mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-                )
-                hand_contours = [c for c in contours if cv2.contourArea(c) > MIN_CONTOUR_AREA]
 
-                if hand_contours:
-                    largest = max(hand_contours, key=cv2.contourArea)
-                    # Highest point on the contour (smallest y = top of frame)
-                    topmost = tuple(largest[largest[:, :, 1].argmin()][0])
-                    raw_x, raw_y = float(topmost[0]), float(topmost[1])
+            # Small calibration box in center for pressing 't' to sample a color
+            box_size = 28
+            cx, cy = w // 2, h // 2
+            x1, y1 = cx - box_size, cy - box_size
+            x2, y2 = cx + box_size, cy + box_size
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (200, 200, 200), 1)
 
-                    if smooth_x is None or smooth_y is None:
-                        smooth_x, smooth_y = raw_x, raw_y
-                    else:
-                        smooth_x = SMOOTHING_ALPHA * raw_x + (1.0 - SMOOTHING_ALPHA) * smooth_x
-                        smooth_y = SMOOTHING_ALPHA * raw_y + (1.0 - SMOOTHING_ALPHA) * smooth_y
-
-                    curr_point = (int(smooth_x), int(smooth_y))
-                    drawing = True
-
-                    if prev_point is not None:
-                        cv2.line(canvas, prev_point, curr_point, STROKE_COLOR_BGR, STROKE_THICKNESS)
-                    prev_point = curr_point
-
-                    # Subtle marker at tracked tip
-                    cv2.circle(frame, curr_point, 8, (255, 255, 255), 2)
-                else:
-                    prev_point = None
-                    smooth_x = None
-                    smooth_y = None
-
-            # Layer soft glow plus crisp stroke onto live feed
             glow = cv2.GaussianBlur(canvas, (25, 25), 0)
             output = cv2.addWeighted(frame, 1.0, glow, 0.85, 0)
             output = cv2.addWeighted(output, 1.0, canvas, 1.0, 0)
 
-            if warmup_frames > 0:
-                status = "CALIBRATING BACKGROUND... Hold still"
-            elif drawing:
-                status = "MODE: DRAWING (Top contour point)"
-            else:
-                status = "MODE: IDLE (Raise hand/finger in frame)"
-
+            status = "MODE: DRAWING (Color tracked)" if drawing else "MODE: IDLE (Hold colored object in view)"
             cv2.putText(
                 output,
                 status,
@@ -111,35 +108,37 @@ def main():
             )
             cv2.putText(
                 output,
-                "Keys: [c] Clear  [s] Save  [m] Mask  [r] Reset BG  [q] Quit",
+                "Keys: [t] Sample Center Box  [c] Clear  [m] Mask  [s] Save  [q] Quit",
                 (16, h - 18),
                 cv2.FONT_HERSHEY_SIMPLEX,
-                0.55,
+                0.5,
                 (220, 220, 220),
                 1,
                 cv2.LINE_AA,
             )
 
-            cv2.imshow("Wand Writer (OpenCV Fallback)", output)
+            cv2.imshow("Wand Writer (Color Tracker)", output)
             if show_mask:
-                cv2.imshow("Foreground Mask", fg_mask)
+                cv2.imshow("Color Mask", mask)
 
             key = cv2.waitKey(1) & 0xFF
-            if key == ord("c"):
+            if key == ord("t"):
+                patch = hsv[y1:y2, x1:x2]
+                med_h, med_s, med_v = np.median(patch.reshape(-1, 3), axis=0)
+                h_low = max(0, int(med_h) - 12)
+                h_high = min(179, int(med_h) + 12)
+                s_low = max(50, int(med_s) - 60)
+                v_low = max(50, int(med_v) - 60)
+                lower_hsv = np.array([h_low, s_low, v_low], dtype=np.uint8)
+                upper_hsv = np.array([h_high, 255, 255], dtype=np.uint8)
+                print(f"Sampled HSV: lower={lower_hsv.tolist()}, upper={upper_hsv.tolist()}")
+            elif key == ord("c"):
                 canvas = np.zeros_like(frame)
                 prev_point = None
             elif key == ord("m"):
                 show_mask = not show_mask
                 if not show_mask:
-                    cv2.destroyWindow("Foreground Mask")
-            elif key == ord("r"):
-                bg_subtractor = cv2.createBackgroundSubtractorMOG2(
-                    history=300,
-                    varThreshold=36,
-                    detectShadows=False,
-                )
-                warmup_frames = 30
-                prev_point = None
+                    cv2.destroyWindow("Color Mask")
             elif key == ord("s"):
                 filename = f"wand_drawing_{save_counter}_{int(time.time())}.png"
                 cv2.imwrite(filename, output)

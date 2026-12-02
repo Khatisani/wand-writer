@@ -2,6 +2,8 @@
 
 Wand Writer is a browser-based air-drawing studio with a pastel pink cartoon interface, glowing pink ribbons, twinkling glitter particles. It lets you draw in the air using your webcam and hand movements, clear your canvas, and save your artwork as a PNG.
 
+**Live Demo:** [https://khatisani.github.io/wand-writer/](https://khatisani.github.io/wand-writer/)
+
 ![Wand Writer UI and Pink Air Drawing](assets/screenshot-1.png)
 ![Wand Writer Glitter Trail and Watermark](assets/screenshot-2.png)
 
@@ -21,5 +23,5 @@ Because browsers restrict webcam access (`getUserMedia`) on `file://` URLs, serv
 
 ```bash
 python3 -m http.server 8000
-'''
+```
 Then open `http://localhost:8000` in your browser and click Start Camera.

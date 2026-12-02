@@ -287,6 +287,7 @@
     let smoothPt = null;
     let missedFrames = 0;
     let drawGrace = 0;
+    let frameCounter = 0;
     let rafId = null;
     let friendlyError = null;
     const MAX_MISSED_FRAMES = 6;
@@ -514,18 +515,31 @@
       drawGrace = 0;
     }
 
-    function runDetectionOnCurrentFrame(frameMarker) {
-      if (!handLandmarker || video.readyState < 2) return false;
-      if (frameMarker === lastProcessedTime) return Boolean(prevPt);
-      lastProcessedTime = frameMarker;
+    function runDetectionOnCurrentFrame(frameId = null) {
+      if (!handLandmarker || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) {
+        return false;
+      }
+
+      const key = frameId !== null ? `f-${frameId}` : `r-${frameCounter++}`;
+      if (key === lastProcessedKey) return Boolean(prevPt);
+      lastProcessedKey = key;
 
       const w = viewCanvas.width;
       const h = viewCanvas.height;
-      const now = Math.max(performance.now(), lastTimestamp + 1);
+      const perfNow = performance.now();
+      const now = perfNow > lastTimestamp ? perfNow : lastTimestamp + 1;
       lastTimestamp = now;
 
-      const results = handLandmarker.detectForVideo(video, now);
-      const foundHand = results.landmarks && results.landmarks.length > 0;
+      let results;
+      try {
+        results = handLandmarker.detectForVideo(video, now);
+        lastErrorText = "";
+      } catch (err) {
+        lastErrorText = `Tracker error: ${err?.message || err}`;
+        return false;
+      }
+
+      const foundHand = results?.landmarks && results.landmarks.length > 0;
 
       if (foundHand) {
         missedFrames = 0;
@@ -546,18 +560,18 @@
           drawGrace = MAX_DRAW_GRACE;
           if (prevPt) {
             const jumpDist = Math.hypot(smoothPt.x - prevPt.x, smoothPt.y - prevPt.y);
-            if (jumpDist < 220) {
+            if (jumpDist < 260) {
               drawStrokeSegment(prevPt, smoothPt);
             }
           }
-          spawnGlitter(smoothPt.x, smoothPt.y, 3);
+          spawnGlitter(smoothPt.x, smoothPt.y, 4);
           prevPt = { x: smoothPt.x, y: smoothPt.y };
           return true;
         } else if (drawGrace > 0) {
           drawGrace -= 1;
           if (prevPt) {
             const jumpDist = Math.hypot(smoothPt.x - prevPt.x, smoothPt.y - prevPt.y);
-            if (jumpDist < 220) {
+            if (jumpDist < 260) {
               drawStrokeSegment(prevPt, smoothPt);
             }
           }
@@ -646,6 +660,17 @@
         });
         video.srcObject = stream;
         await video.play();
+
+        if (video.videoWidth === 0 || video.videoHeight === 0) {
+          await new Promise((resolve) => {
+            const onReady = () => {
+              video.removeEventListener("loadedmetadata", onReady);
+              resolve();
+            };
+            video.addEventListener("loadedmetadata", onReady);
+            setTimeout(resolve, 1000);
+          });
+        }
       } catch (err) {
         const { title, detail } = classifyCameraError(err);
         showCameraIssue(title, detail);
@@ -653,15 +678,14 @@
       }
 
       running = true;
-      lastProcessedTime = -1;
+      frameCounter = 0;
+      lastProcessedKey = "";
+      lastTimestamp = performance.now();
       resetTracking();
       startBtn.textContent = "Camera Running";
-
-      if (typeof video.requestVideoFrameCallback === "function") {
-        video.requestVideoFrameCallback(onVideoFrame);
-      }
       rafId = requestAnimationFrame(renderLoop);
     }
+
 
     function renderLoop() {
       if (!running) return;

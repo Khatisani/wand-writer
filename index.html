@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wand Writer — Browser Air Drawing</title>
+  <title>Wand Writer — Pink & Glitter Air Drawing</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0f1218;
-      color: #f3f5f8;
+      background: #140b18;
+      color: #fff5fb;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -22,21 +22,22 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      background: #1a202c;
+      background: #24132b;
       padding: 10px 14px;
       border-radius: 10px;
+      border: 1px solid #472454;
     }
     button {
-      background: #2d3748;
-      color: #fff;
-      border: 1px solid #4a5568;
+      background: #3b1d47;
+      color: #fff5fb;
+      border: 1px solid #7d3c94;
       border-radius: 7px;
       padding: 7px 12px;
       cursor: pointer;
       font-size: 14px;
     }
-    button:hover { background: #3c4a60; }
-    .status { font-size: 14px; color: #a0aec0; margin-left: 6px; }
+    button:hover { background: #522963; }
+    .status { font-size: 14px; color: #f3b8de; margin-left: 6px; }
     .stage {
       position: relative;
       width: 960px;
@@ -45,7 +46,8 @@
       background: #000;
       border-radius: 12px;
       overflow: hidden;
-      border: 1px solid #2d3748;
+      border: 1px solid #5a2d6b;
+      box-shadow: 0 0 28px rgba(255, 79, 179, 0.18);
     }
     video { display: none; }
     canvas {
@@ -53,7 +55,7 @@
       height: 100%;
       display: block;
     }
-    .hint { font-size: 13px; color: #cbd5e0; text-align: center; }
+    .hint { font-size: 13px; color: #f6cfe8; text-align: center; }
   </style>
 </head>
 <body>
@@ -70,7 +72,7 @@
   </div>
 
   <p class="hint">
-    Tip: Raise only your <strong>index finger</strong> to draw a glowing trail. Fold your middle, ring, and pinky fingers to move without drawing.
+    Tip: Raise your <strong>index finger</strong> to draw a pink glowing ribbon with sparkles. Fold your other fingers to pause.
   </p>
 
   <script type="module">
@@ -92,6 +94,9 @@
     strokeCanvas.height = viewCanvas.height;
     const strokeCtx = strokeCanvas.getContext("2d");
 
+    const glitterParticles = [];
+    const GLITTER_COLORS = ["#ffffff", "#ff85d0", "#ffd1f0", "#ff4da6", "#ffe885"];
+
     let handLandmarker = null;
     let running = false;
     let lastVideoTime = -1;
@@ -107,6 +112,72 @@
       const pinkyFolded = lm[20].y > lm[18].y - 0.02;
       const foldedCount = [middleFolded, ringFolded, pinkyFolded].filter(Boolean).length;
       return indexUp && foldedCount >= 2;
+    }
+
+    function spawnGlitter(x, y, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 0.6 + Math.random() * 2.4;
+        glitterParticles.push({
+          x: x + (Math.random() - 0.5) * 14,
+          y: y + (Math.random() - 0.5) * 14,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.6,
+          size: 2 + Math.random() * 4.5,
+          life: 1.0,
+          decay: 0.02 + Math.random() * 0.025,
+          twinklePhase: Math.random() * Math.PI * 2,
+          color: GLITTER_COLORS[Math.floor(Math.random() * GLITTER_COLORS.length)],
+          isStar: Math.random() < 0.45
+        });
+      }
+    }
+
+    function drawFourPointStar(ctx, cx, cy, outerR, innerR) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (i * Math.PI) / 4;
+        const px = cx + Math.cos(angle) * r;
+        const py = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateAndDrawGlitter(ctx) {
+      for (let i = glitterParticles.length - 1; i >= 0; i--) {
+        const p = glitterParticles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.03; 
+        p.vx *= 0.98;
+        p.life -= p.decay;
+        p.twinklePhase += 0.25;
+
+        if (p.life <= 0) {
+          glitterParticles.splice(i, 1);
+          continue;
+        }
+
+        const sparkle = 0.55 + 0.45 * Math.sin(p.twinklePhase);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life * sparkle);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = "#ff66c4";
+        ctx.shadowBlur = 10;
+
+        if (p.isStar) {
+          drawFourPointStar(ctx, p.x, p.y, p.size * 1.4, p.size * 0.42);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
 
     async function initLandmarker() {
@@ -180,19 +251,35 @@
           if (isIndexExtended(lm)) {
             drawing = true;
             if (prevPt) {
+
               strokeCtx.save();
               strokeCtx.lineCap = "round";
               strokeCtx.lineJoin = "round";
-              strokeCtx.lineWidth = 7;
-              strokeCtx.strokeStyle = "#fff394";
-              strokeCtx.shadowColor = "#5ce1e6";
-              strokeCtx.shadowBlur = 22;
+              strokeCtx.lineWidth = 11;
+              strokeCtx.strokeStyle = "#ff4db8";
+              strokeCtx.shadowColor = "#ff2ea8";
+              strokeCtx.shadowBlur = 26;
+              strokeCtx.beginPath();
+              strokeCtx.moveTo(prevPt.x, prevPt.y);
+              strokeCtx.lineTo(smoothPt.x, smoothPt.y);
+              strokeCtx.stroke();
+              strokeCtx.restore();
+
+              strokeCtx.save();
+              strokeCtx.lineCap = "round";
+              strokeCtx.lineJoin = "round";
+              strokeCtx.lineWidth = 4;
+              strokeCtx.strokeStyle = "#fff0fa";
+              strokeCtx.shadowColor = "#ff85d0";
+              strokeCtx.shadowBlur = 10;
               strokeCtx.beginPath();
               strokeCtx.moveTo(prevPt.x, prevPt.y);
               strokeCtx.lineTo(smoothPt.x, smoothPt.y);
               strokeCtx.stroke();
               strokeCtx.restore();
             }
+
+            spawnGlitter(smoothPt.x, smoothPt.y, 7);
             prevPt = { x: smoothPt.x, y: smoothPt.y };
           } else {
             prevPt = null;
@@ -200,8 +287,8 @@
 
           viewCtx.save();
           viewCtx.beginPath();
-          viewCtx.arc(smoothPt.x, smoothPt.y, 10, 0, Math.PI * 2);
-          viewCtx.strokeStyle = drawing ? "#ffffff" : "rgba(255, 255, 255, 0.45)";
+          viewCtx.arc(smoothPt.x, smoothPt.y, 11, 0, Math.PI * 2);
+          viewCtx.strokeStyle = drawing ? "#ffd6f0" : "rgba(255, 214, 240, 0.45)";
           viewCtx.lineWidth = 2.5;
           viewCtx.stroke();
           viewCtx.restore();
@@ -212,10 +299,11 @@
       }
 
       viewCtx.drawImage(strokeCanvas, 0, 0);
+      updateAndDrawGlitter(viewCtx);
 
       statusEl.textContent = drawing
-        ? "DRAWING (Index finger raised)"
-        : "PAUSED (Raise only index finger to draw)";
+        ? "DRAWING (Pink wand + glitter active)"
+        : "PAUSED (Raise index finger to draw)";
 
       requestAnimationFrame(renderLoop);
     }
@@ -228,12 +316,13 @@
 
     clearBtn.addEventListener("click", () => {
       strokeCtx.clearRect(0, 0, strokeCanvas.width, strokeCanvas.height);
+      glitterParticles.length = 0;
       prevPt = null;
     });
 
     saveBtn.addEventListener("click", () => {
       const link = document.createElement("a");
-      link.download = "wand-writer.png";
+      link.download = "wand-writer-pink.png";
       link.href = viewCanvas.toDataURL("image/png");
       link.click();
     });

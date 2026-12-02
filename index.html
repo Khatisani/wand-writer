@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wand Writer — Air Drawing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,28 +30,32 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 18px 16px 28px;
+      padding: 18px 14px 28px;
       gap: 14px;
+      overflow-x: hidden;
     }
 
     .title-banner {
       text-align: center;
       margin-top: 2px;
+      width: 100%;
+      max-width: 960px;
     }
 
     h1.app-title {
       font-family: "Fredoka", "Comic Sans MS", "Chalkboard SE", cursive, sans-serif;
-      font-size: clamp(2.4rem, 6vw, 4rem);
+      font-size: clamp(2rem, 7vw, 4rem);
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       text-transform: uppercase;
       color: #ff2e93;
-      -webkit-text-stroke: 3px #4a0e36;
+      -webkit-text-stroke: 2.5px #4a0e36;
       text-shadow:
-        0 5px 0 #4a0e36,
+        0 4px 0 #4a0e36,
         0 8px 18px rgba(255, 46, 147, 0.35);
       line-height: 1.05;
       transform: rotate(-1.5deg);
+      overflow-wrap: anywhere;
     }
 
     .subtitle {
@@ -60,8 +64,8 @@
       background: #fff4fa;
       color: #b81469;
       font-weight: 800;
-      font-size: 0.9rem;
-      padding: 3px 14px;
+      font-size: clamp(0.8rem, 2.8vw, 0.92rem);
+      padding: 4px 14px;
       border-radius: 999px;
       border: 2.5px solid #4a0e36;
       box-shadow: 0 3px 0 #4a0e36;
@@ -73,8 +77,10 @@
       align-items: center;
       justify-content: center;
       gap: 10px;
+      width: 100%;
+      max-width: 960px;
       background: #ff85c2;
-      padding: 11px 16px;
+      padding: 11px 14px;
       border-radius: 22px;
       border: 3px solid #4a0e36;
       box-shadow: 0 6px 0 #4a0e36;
@@ -86,13 +92,14 @@
       color: #ffffff;
       border: 3px solid #4a0e36;
       border-radius: 15px;
-      padding: 8px 16px;
+      padding: 8px 15px;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 700;
       letter-spacing: 0.02em;
       box-shadow: 0 4px 0 #4a0e36;
       transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.12s ease;
+      white-space: nowrap;
     }
 
     button:hover {
@@ -120,21 +127,35 @@
       color: #ffffff;
     }
 
+    #retryBtn {
+      display: none;
+      background: #fff0f8;
+      color: #b81469;
+    }
+
+    #retryBtn.visible {
+      display: inline-block;
+    }
+
     .status {
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 800;
       color: #4a0e36;
       background: #fff0f8;
       padding: 6px 12px;
       border-radius: 12px;
       border: 2px solid #4a0e36;
+      max-width: 100%;
+      text-align: center;
+      overflow-wrap: anywhere;
     }
 
     .stage {
       position: relative;
-      width: 960px;
-      max-width: 100%;
+      width: 100%;
+      max-width: 960px;
       aspect-ratio: 16 / 9;
+      min-height: 220px;
       background: #2b091e;
       border-radius: 26px;
       overflow: hidden;
@@ -155,43 +176,74 @@
     }
 
     .hint {
-      font-size: 14px;
+      font-size: clamp(12.5px, 3.2vw, 14px);
       font-weight: 800;
       color: #4a0e36;
-      background: rgba(255, 240, 248, 0.9);
+      background: rgba(255, 240, 248, 0.94);
       padding: 8px 16px;
-      border-radius: 999px;
+      max-width: 960px;
+      width: fit-content;
+      border-radius: 20px;
       border: 2.5px solid #4a0e36;
       box-shadow: 0 3px 0 #4a0e36;
       text-align: center;
+      line-height: 1.4;
     }
 
-    .credit {
-    margin-top: 8px;
-    font-family: "Fredoka", "Nunito", sans-serif;
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #4a0e36;
-    background: #ffc2e2;
-    display: inline-block;
-    padding: 3px 14px;
-    border-radius: 999px;
-    border: 2.5px solid #4a0e36;
-    box-shadow: 0 3px 0 #4a0e36;
+    @media (max-width: 600px) {
+      body {
+        padding: 14px 10px 24px;
+        gap: 11px;
+      }
+
+      h1.app-title {
+        -webkit-text-stroke: 2px #4a0e36;
+        text-shadow:
+          0 3px 0 #4a0e36,
+          0 6px 14px rgba(255, 46, 147, 0.35);
+      }
+
+      .toolbar {
+        padding: 10px;
+        gap: 8px;
+        border-radius: 18px;
+        box-shadow: 0 4px 0 #4a0e36;
+      }
+
+      button {
+        padding: 7px 12px;
+        font-size: 13.5px;
+        border-radius: 13px;
+        box-shadow: 0 3px 0 #4a0e36;
+      }
+
+      .stage {
+        border-radius: 18px;
+        border-width: 3px;
+        box-shadow:
+          0 5px 0 #4a0e36,
+          0 10px 20px rgba(184, 20, 105, 0.25);
+      }
+
+      .hint {
+        border-radius: 16px;
+        padding: 8px 12px;
+      }
     }
   </style>
 </head>
 <body>
   <header class="title-banner">
     <h1 class="app-title">Wand Writer</h1>
-    <!-- <div class="credit">by Khatisani Mongwe</div> -->
+    <div class="subtitle">Air Studio</div>
   </header>
 
   <div class="toolbar">
     <button id="startBtn">Start Camera</button>
     <button id="clearBtn">Clear</button>
     <button id="saveBtn">Save PNG</button>
-    <span class="status" id="status">Extend index finger to draw; fold others to pause.</span>
+    <button id="retryBtn" type="button">Try Again</button>
+    <span class="status" id="status">Raise your index finger to draw; fold others to pause.</span>
   </div>
 
   <div class="stage">
@@ -216,6 +268,7 @@
     const startBtn = document.getElementById("startBtn");
     const clearBtn = document.getElementById("clearBtn");
     const saveBtn = document.getElementById("saveBtn");
+    const retryBtn = document.getElementById("retryBtn");
 
     const strokeCanvas = document.createElement("canvas");
     strokeCanvas.width = viewCanvas.width;
@@ -223,39 +276,45 @@
     const strokeCtx = strokeCanvas.getContext("2d");
 
     const glitterParticles = [];
+    const MAX_GLITTER = 90;
     const GLITTER_COLORS = ["#ffffff", "#ff85d0", "#ffd1f0", "#ff4da6", "#ffe885"];
 
     let handLandmarker = null;
     let running = false;
-    let lastVideoTime = -1;
+    let lastProcessedTime = -1;
     let lastTimestamp = -1;
     let prevPt = null;
     let smoothPt = null;
     let missedFrames = 0;
+    let drawGrace = 0;
+    let rafId = null;
+    let friendlyError = null;
     const MAX_MISSED_FRAMES = 6;
+    const MAX_DRAW_GRACE = 5;
     const ALPHA = 0.42;
 
     function isIndexExtended(lm) {
-      const indexUp = lm[8].y < lm[6].y - 0.015;
-      const middleFolded = lm[12].y > lm[10].y - 0.025;
-      const ringFolded = lm[16].y > lm[14].y - 0.025;
-      const pinkyFolded = lm[20].y > lm[18].y - 0.025;
-      const foldedCount = [middleFolded, ringFolded, pinkyFolded].filter(Boolean).length;
-      return indexUp && foldedCount >= 2;
+      const tipAbovePip = lm[8].y < lm[6].y + 0.01;
+      const tipDist = Math.hypot(lm[8].x - lm[0].x, lm[8].y - lm[0].y);
+      const mcpDist = Math.hypot(lm[5].x - lm[0].x, lm[5].y - lm[0].y);
+      return tipAbovePip && tipDist > mcpDist * 1.15;
     }
 
-    function spawnGlitter(x, y, count = 6) {
+    function spawnGlitter(x, y, count = 3) {
       for (let i = 0; i < count; i++) {
+        if (glitterParticles.length >= MAX_GLITTER) {
+          glitterParticles.shift();
+        }
         const angle = Math.random() * Math.PI * 2;
-        const speed = 0.6 + Math.random() * 2.4;
+        const speed = 0.6 + Math.random() * 2.2;
         glitterParticles.push({
           x: x + (Math.random() - 0.5) * 14,
           y: y + (Math.random() - 0.5) * 14,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed - 0.6,
-          size: 2 + Math.random() * 4.5,
+          size: 2.5 + Math.random() * 4,
           life: 1.0,
-          decay: 0.02 + Math.random() * 0.025,
+          decay: 0.025 + Math.random() * 0.025,
           twinklePhase: Math.random() * Math.PI * 2,
           color: GLITTER_COLORS[Math.floor(Math.random() * GLITTER_COLORS.length)],
           isStar: Math.random() < 0.45
@@ -293,11 +352,8 @@
         }
 
         const sparkle = 0.55 + 0.45 * Math.sin(p.twinklePhase);
-        ctx.save();
         ctx.globalAlpha = Math.max(0, p.life * sparkle);
         ctx.fillStyle = p.color;
-        ctx.shadowColor = "#ff66c4";
-        ctx.shadowBlur = 10;
 
         if (p.isStar) {
           drawFourPointStar(ctx, p.x, p.y, p.size * 1.4, p.size * 0.42);
@@ -306,46 +362,222 @@
           ctx.arc(p.x, p.y, p.size * 0.65, 0, Math.PI * 2);
           ctx.fill();
         }
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
     }
 
     function drawStrokeSegment(fromPt, toPt) {
-      strokeCtx.save();
       strokeCtx.lineCap = "round";
       strokeCtx.lineJoin = "round";
-      strokeCtx.lineWidth = 11;
-      strokeCtx.strokeStyle = "#ff4db8";
-      strokeCtx.shadowColor = "#ff2ea8";
-      strokeCtx.shadowBlur = 26;
-      strokeCtx.beginPath();
-      strokeCtx.moveTo(fromPt.x, fromPt.y);
-      strokeCtx.lineTo(toPt.x, toPt.y);
-      strokeCtx.stroke();
-      strokeCtx.restore();
 
-      strokeCtx.save();
-      strokeCtx.lineCap = "round";
-      strokeCtx.lineJoin = "round";
-      strokeCtx.lineWidth = 4;
-      strokeCtx.strokeStyle = "#fff0fa";
-      strokeCtx.shadowColor = "#ff85d0";
-      strokeCtx.shadowBlur = 10;
+      strokeCtx.globalAlpha = 0.28;
+      strokeCtx.lineWidth = 22;
+      strokeCtx.strokeStyle = "#ff2ea8";
       strokeCtx.beginPath();
       strokeCtx.moveTo(fromPt.x, fromPt.y);
       strokeCtx.lineTo(toPt.x, toPt.y);
       strokeCtx.stroke();
-      strokeCtx.restore();
+
+      strokeCtx.globalAlpha = 1;
+      strokeCtx.lineWidth = 10;
+      strokeCtx.strokeStyle = "#ff4db8";
+      strokeCtx.beginPath();
+      strokeCtx.moveTo(fromPt.x, fromPt.y);
+      strokeCtx.lineTo(toPt.x, toPt.y);
+      strokeCtx.stroke();
+
+      strokeCtx.lineWidth = 3.5;
+      strokeCtx.strokeStyle = "#fff0fa";
+      strokeCtx.beginPath();
+      strokeCtx.moveTo(fromPt.x, fromPt.y);
+      strokeCtx.lineTo(toPt.x, toPt.y);
+      strokeCtx.stroke();
+    }
+
+    function drawWatermark(ctx, w, h) {
+      const x = w - 24;
+      const line2Y = h - 18;
+      const line1Y = line2Y - 28;
+
+      ctx.save();
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.lineJoin = "round";
+
+      ctx.font = "700 25px 'Fredoka', 'Nunito', sans-serif";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "#4a0e36";
+      ctx.strokeText("Wand Writer", x, line1Y);
+      ctx.fillStyle = "#ff47a3";
+      ctx.fillText("Wand Writer", x, line1Y);
+
+      ctx.font = "700 20px 'Fredoka', 'Nunito', sans-serif";
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = "#4a0e36";
+      ctx.strokeText("by Khatisani", x, line2Y);
+      ctx.fillStyle = "#ffd6f0";
+      ctx.fillText("by Khatisani", x, line2Y);
+
+      ctx.restore();
+    }
+
+    function drawIdleOrErrorCanvas(messageTitle, messageBody) {
+      const w = viewCanvas.width;
+      const h = viewCanvas.height;
+
+      viewCtx.save();
+      const grad = viewCtx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, "#3b0c29");
+      grad.addColorStop(1, "#220618");
+      viewCtx.fillStyle = grad;
+      viewCtx.fillRect(0, 0, w, h);
+
+      const cardW = Math.min(860, w - 96);
+      const cardH = 260;
+      const cardX = (w - cardW) / 2;
+      const cardY = (h - cardH) / 2;
+
+      viewCtx.fillStyle = "#fff0f8";
+      viewCtx.strokeStyle = "#ff47a3";
+      viewCtx.lineWidth = 6;
+      viewCtx.beginPath();
+      viewCtx.roundRect(cardX, cardY, cardW, cardH, 28);
+      viewCtx.fill();
+      viewCtx.stroke();
+
+      viewCtx.textAlign = "center";
+      viewCtx.textBaseline = "middle";
+
+      viewCtx.fillStyle = "#b81469";
+      viewCtx.font = "700 34px 'Fredoka', 'Nunito', sans-serif";
+      viewCtx.fillText(messageTitle, w / 2, cardY + 86);
+
+      viewCtx.fillStyle = "#4a0e36";
+      viewCtx.font = "800 23px 'Nunito', sans-serif";
+      viewCtx.fillText(messageBody, w / 2, cardY + 156);
+
+      viewCtx.restore();
+      drawWatermark(viewCtx, w, h);
+    }
+
+    function showCameraIssue(title, detail) {
+      running = false;
+      friendlyError = { title, detail };
+      statusEl.textContent = `${title} — ${detail}`;
+      retryBtn.classList.add("visible");
+      startBtn.textContent = "Start Camera";
+      drawIdleOrErrorCanvas(title, detail);
+    }
+
+    function clearCameraIssue() {
+      friendlyError = null;
+      retryBtn.classList.remove("visible");
+    }
+
+    function classifyCameraError(err) {
+      const name = err?.name || "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        return {
+          title: "Camera Permission Blocked",
+          detail: "Allow camera access in your browser settings, then click Try Again."
+        };
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return {
+          title: "No Webcam Found",
+          detail: "Connect a webcam or try a device with a camera, then click Try Again."
+        };
+      }
+      if (name === "NotReadableError" || name === "TrackStartError") {
+        return {
+          title: "Camera Is Busy",
+          detail: "Close other apps using your camera, then click Try Again."
+        };
+      }
+      return {
+        title: "Camera Unavailable",
+        detail: "Could not start the camera. Check permissions or click Try Again."
+      };
     }
 
     function resetTracking() {
       prevPt = null;
       smoothPt = null;
       missedFrames = 0;
+      drawGrace = 0;
+    }
+
+    function runDetectionOnCurrentFrame(frameMarker) {
+      if (!handLandmarker || video.readyState < 2) return false;
+      if (frameMarker === lastProcessedTime) return Boolean(prevPt);
+      lastProcessedTime = frameMarker;
+
+      const w = viewCanvas.width;
+      const h = viewCanvas.height;
+      const now = Math.max(performance.now(), lastTimestamp + 1);
+      lastTimestamp = now;
+
+      const results = handLandmarker.detectForVideo(video, now);
+      const foundHand = results.landmarks && results.landmarks.length > 0;
+
+      if (foundHand) {
+        missedFrames = 0;
+        const lm = results.landmarks[0];
+        const rawX = (1 - lm[8].x) * w;
+        const rawY = lm[8].y * h;
+
+        if (!smoothPt) {
+          smoothPt = { x: rawX, y: rawY };
+        } else {
+          smoothPt = {
+            x: ALPHA * rawX + (1 - ALPHA) * smoothPt.x,
+            y: ALPHA * rawY + (1 - ALPHA) * smoothPt.y
+          };
+        }
+
+        if (isIndexExtended(lm)) {
+          drawGrace = MAX_DRAW_GRACE;
+          if (prevPt) {
+            const jumpDist = Math.hypot(smoothPt.x - prevPt.x, smoothPt.y - prevPt.y);
+            if (jumpDist < 220) {
+              drawStrokeSegment(prevPt, smoothPt);
+            }
+          }
+          spawnGlitter(smoothPt.x, smoothPt.y, 3);
+          prevPt = { x: smoothPt.x, y: smoothPt.y };
+          return true;
+        } else if (drawGrace > 0) {
+          drawGrace -= 1;
+          if (prevPt) {
+            const jumpDist = Math.hypot(smoothPt.x - prevPt.x, smoothPt.y - prevPt.y);
+            if (jumpDist < 220) {
+              drawStrokeSegment(prevPt, smoothPt);
+            }
+          }
+          spawnGlitter(smoothPt.x, smoothPt.y, 2);
+          prevPt = { x: smoothPt.x, y: smoothPt.y };
+          return true;
+        } else {
+          prevPt = null;
+          return false;
+        }
+      } else {
+        missedFrames += 1;
+        if (missedFrames > MAX_MISSED_FRAMES) {
+          resetTracking();
+          return false;
+        }
+        if (prevPt && drawGrace > 0) {
+          drawGrace -= 1;
+          spawnGlitter(prevPt.x, prevPt.y, 2);
+          return true;
+        }
+        return false;
+      }
     }
 
     async function initLandmarker() {
-      statusEl.textContent = "Loading MediaPipe HandLandmarker...";
+      statusEl.textContent = "Loading wand tracker...";
       const vision = await FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision/wasm"
       );
@@ -361,137 +593,127 @@
         minHandPresenceConfidence: 0.4,
         minTrackingConfidence: 0.4
       });
-      statusEl.textContent = "Model ready. Click Start Camera.";
+      if (!friendlyError) {
+        statusEl.textContent = "Ready! Click Start Camera to begin.";
+      }
+    }
+
+    function onVideoFrame(_now, metadata) {
+      if (!running) return;
+      try {
+        runDetectionOnCurrentFrame(metadata.mediaTime ?? video.currentTime);
+      } catch (err) {
+        statusEl.textContent = `Tracking hiccup: ${err.message}`;
+      }
+      if (typeof video.requestVideoFrameCallback === "function") {
+        video.requestVideoFrameCallback(onVideoFrame);
+      }
     }
 
     async function startCamera() {
+      clearCameraIssue();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showCameraIssue(
+          "Camera Not Supported",
+          "This browser or connection doesn't support webcam access here."
+        );
+        return;
+      }
+
       if (!handLandmarker) {
         await initLandmarker();
       }
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
-        audio: false
-      });
-      video.srcObject = stream;
-      await video.play();
+
+      if (video.srcObject) {
+        video.srcObject.getTracks().forEach((t) => t.stop());
+      }
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: "user" },
+          audio: false
+        });
+        video.srcObject = stream;
+        await video.play();
+      } catch (err) {
+        const { title, detail } = classifyCameraError(err);
+        showCameraIssue(title, detail);
+        return;
+      }
+
       running = true;
+      lastProcessedTime = -1;
       resetTracking();
       startBtn.textContent = "Camera Running";
-      requestAnimationFrame(renderLoop);
-    }
 
-    function drawWatermark(ctx, w, h) {
-    const x = w - 24;
-    const line2Y = h - 18;
-    const line1Y = line2Y - 28;
-
-    ctx.save();
-    ctx.textAlign = "right";
-    ctx.textBaseline = "bottom";
-    ctx.lineJoin = "round";
-    ctx.font = "700 25px 'Fredoka', 'Nunito', sans-serif";
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = "#4a0e36";
-    ctx.strokeText("Wand Writer", x, line1Y);
-    ctx.fillStyle = "#ff47a3";
-    ctx.fillText("Wand Writer", x, line1Y);
-
-    ctx.font = "700 20px 'Fredoka', 'Nunito', sans-serif";
-    ctx.lineWidth = 4.5;
-    ctx.strokeStyle = "#4a0e36";
-    ctx.strokeText("by Khatisani", x, line2Y);
-    ctx.fillStyle = "#ffd6f0";
-    ctx.fillText("by Khatisani", x, line2Y);
-
-    ctx.restore();
+      if (typeof video.requestVideoFrameCallback === "function") {
+        video.requestVideoFrameCallback(onVideoFrame);
+      }
+      rafId = requestAnimationFrame(renderLoop);
     }
 
     function renderLoop() {
       if (!running) return;
 
-      const w = viewCanvas.width;
-      const h = viewCanvas.height;
+      try {
+        const w = viewCanvas.width;
+        const h = viewCanvas.height;
 
-      if (video.readyState >= 2) {
-        viewCtx.save();
-        viewCtx.translate(w, 0);
-        viewCtx.scale(-1, 1);
-        viewCtx.drawImage(video, 0, 0, w, h);
-        viewCtx.restore();
-      }
+        if (video.readyState >= 2) {
+          viewCtx.save();
+          viewCtx.translate(w, 0);
+          viewCtx.scale(-1, 1);
+          viewCtx.drawImage(video, 0, 0, w, h);
+          viewCtx.restore();
 
-      let drawing = false;
-
-      if (video.readyState >= 2 && video.currentTime !== lastVideoTime && handLandmarker) {
-        lastVideoTime = video.currentTime;
-        const now = Math.max(performance.now(), lastTimestamp + 1);
-        lastTimestamp = now;
-
-        const results = handLandmarker.detectForVideo(video, now);
-        const foundHand = results.landmarks && results.landmarks.length > 0;
-
-        if (foundHand) {
-          missedFrames = 0;
-          const lm = results.landmarks[0];
-          const rawX = (1 - lm[8].x) * w;
-          const rawY = lm[8].y * h;
-
-          if (!smoothPt) {
-            smoothPt = { x: rawX, y: rawY };
-          } else {
-            smoothPt = {
-              x: ALPHA * rawX + (1 - ALPHA) * smoothPt.x,
-              y: ALPHA * rawY + (1 - ALPHA) * smoothPt.y
-            };
-          }
-
-          if (isIndexExtended(lm)) {
-            drawing = true;
-            if (prevPt) {
-              drawStrokeSegment(prevPt, smoothPt);
-            }
-            spawnGlitter(smoothPt.x, smoothPt.y, 7);
-            prevPt = { x: smoothPt.x, y: smoothPt.y };
-          } else {
-            prevPt = null;
-          }
-        } else {
-          missedFrames += 1;
-          if (missedFrames > MAX_MISSED_FRAMES) {
-            resetTracking();
-          } else if (prevPt) {
-            drawing = true;
-            spawnGlitter(prevPt.x, prevPt.y, 3);
+          if (typeof video.requestVideoFrameCallback !== "function") {
+            runDetectionOnCurrentFrame(video.currentTime);
           }
         }
-      } else if (prevPt && missedFrames <= MAX_MISSED_FRAMES) {
-        drawing = true;
+
+        const drawing = Boolean(prevPt && (missedFrames <= MAX_MISSED_FRAMES || drawGrace > 0));
+
+        viewCtx.drawImage(strokeCanvas, 0, 0);
+        updateAndDrawGlitter(viewCtx);
+        drawWatermark(viewCtx, w, h);
+
+        if (smoothPt) {
+          viewCtx.beginPath();
+          viewCtx.arc(smoothPt.x, smoothPt.y, 11, 0, Math.PI * 2);
+          viewCtx.strokeStyle = drawing ? "#ffd6f0" : "rgba(255, 214, 240, 0.45)";
+          viewCtx.lineWidth = 2.5;
+          viewCtx.stroke();
+        }
+
+        statusEl.textContent = drawing
+          ? "Drawing! Wand active"
+          : "Paused — raise your index finger to draw";
+      } catch (err) {
+        statusEl.textContent = `Render hiccup: ${err.message}`;
       }
 
-      viewCtx.drawImage(strokeCanvas, 0, 0);
-      updateAndDrawGlitter(viewCtx);
-      drawWatermark(viewCtx, w, h);
-
-      if (smoothPt) {
-        viewCtx.save();
-        viewCtx.beginPath();
-        viewCtx.arc(smoothPt.x, smoothPt.y, 11, 0, Math.PI * 2);
-        viewCtx.strokeStyle = drawing ? "#ffd6f0" : "rgba(255, 214, 240, 0.45)";
-        viewCtx.lineWidth = 2.5;
-        viewCtx.stroke();
-        viewCtx.restore();
-      }
-
-      statusEl.textContent = drawing
-        ? "DRAWING (Pink wand + glitter active)"
-        : "PAUSED (Raise index finger to draw)";
-
-      requestAnimationFrame(renderLoop);
+      rafId = requestAnimationFrame(renderLoop);
     }
 
     startBtn.addEventListener("click", () => {
-      startCamera().catch((err) => {
-        statusEl.textContent = `Error: ${err.message}`;
+      startCamera().catch(() => {
+        showCameraIssue(
+          "Setup Hiccup",
+          "Something went wrong setting up the studio. Click Try Again."
+        );
+      });
+    });
+
+    retryBtn.addEventListener("click", () => {
+      startCamera().catch(() => {
+        showCameraIssue(
+          "Still Having Trouble",
+          "Check your camera or browser permissions and try again."
+        );
       });
     });
 
@@ -503,13 +725,18 @@
 
     saveBtn.addEventListener("click", () => {
       const link = document.createElement("a");
-      link.download = "wand-writer-pink.png";
+      link.download = "wand-writer.png";
       link.href = viewCanvas.toDataURL("image/png");
       link.click();
     });
 
-    initLandmarker().catch((err) => {
-      statusEl.textContent = `Model load error: ${err.message}`;
+    drawIdleOrErrorCanvas(
+      "Wand-Writer: Air Studio",
+      "Click Start Camera and raise your index finger to draw!"
+    );
+
+    initLandmarker().catch(() => {
+      statusEl.textContent = "Tracker couldn't load — refresh or check your connection.";
     });
   </script>
 </body>

@@ -294,10 +294,17 @@
     const ALPHA = 0.42;
 
     function isIndexExtended(lm) {
-      const tipAbovePip = lm[8].y < lm[6].y + 0.01;
+      const indexUp = lm[8].y < lm[6].y - 0.015;
       const tipDist = Math.hypot(lm[8].x - lm[0].x, lm[8].y - lm[0].y);
       const mcpDist = Math.hypot(lm[5].x - lm[0].x, lm[5].y - lm[0].y);
-      return tipAbovePip && tipDist > mcpDist * 1.15;
+      const indexExtendedFromPalm = tipDist > mcpDist * 1.22;
+
+      const middleFolded = lm[12].y > lm[10].y - 0.015;
+      const ringFolded = lm[16].y > lm[14].y - 0.015;
+      const pinkyFolded = lm[20].y > lm[18].y - 0.015;
+      const foldedCount = [middleFolded, ringFolded, pinkyFolded].filter(Boolean).length;
+
+      return indexUp && indexExtendedFromPalm && foldedCount >= 2;
     }
 
     function spawnGlitter(x, y, count = 3) {
